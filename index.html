@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bella Finance</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="logo">
+                        <div class="logo-icon">BF</div>
+                        <div>
+                            <h1>Bella Finance</h1>
+                            <p>Gestão Financeira Premium</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="header-center">
+                    <div class="clock" id="clockDisplay">00:00:00</div>
+                    <div class="greeting" id="greetingDisplay">Bem-vindo, Administrador!</div>
+                </div>
+
+                <div class="header-right">
+                    <div class="monthly-summary">
+                        <div class="summary-label">Receita Mês</div>
+                        <div class="summary-value" id="monthSummary">R$ 0,00</div>
+                    </div>
+                    <div class="user-avatar" title="Usuário Premium">BF</div>
+                    <button class="btn-export" onclick="exportarRelatorio()" title="Exportar dados">📊</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Dashboard Section -->
+            <section class="dashboard">
+                <div class="dashboard-title">
+                    <h2>Dashboard Financeiro</h2>
+                </div>
+                
+                <div class="cards-grid">
+                    <div class="card card-primary">
+                        <div class="card-icon">💰</div>
+                        <div class="card-content">
+                            <p class="card-label">Receita Total</p>
+                            <h3 class="card-value" id="receitaTotal">R$ 0,00</h3>
+                            <p class="card-subtitle">Todos os pagamentos</p>
+                        </div>
+                    </div>
+
+                    <div class="card card-warning">
+                        <div class="card-icon">⏳</div>
+                        <div class="card-content">
+                            <p class="card-label">Pendentes</p>
+                            <h3 class="card-value" id="pendentes">R$ 0,00</h3>
+                            <p class="card-subtitle" id="qtdPendentes">0 cobranças</p>
+                        </div>
+                    </div>
+
+                    <div class="card card-success">
+                        <div class="card-icon">✅</div>
+                        <div class="card-content">
+                            <p class="card-label">Pagos</p>
+                            <h3 class="card-value" id="pagos">R$ 0,00</h3>
+                            <p class="card-subtitle" id="qtdPagos">0 recebimentos</p>
+                        </div>
+                    </div>
+
+                    <div class="card card-info">
+                        <div class="card-icon">📊</div>
+                        <div class="card-content">
+                            <p class="card-label">Ticket Médio</p>
+                            <h3 class="card-value" id="ticketMedio">R$ 0,00</h3>
+                            <p class="card-subtitle" id="qtdClientes">0 clientes</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <div class="chart-container">
+                        <h3>Status de Pagamentos</h3>
+                        <canvas id="chartStatus"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Receita Mensal</h3>
+                        <canvas id="chartMensal"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Transactions Section -->
+            <section class="transactions">
+                <div class="section-header">
+                    <h2>Gestão de Transações</h2>
+                    <button class="btn-primary" onclick="abrirModal()">+ Adicionar Transação</button>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="� Buscar cliente ou serviço..." 
+                        onkeyup="filtrarTabela()"
+                        class="search-input"
+                    >
+                    <select id="filterStatus" onchange="filtrarTabela()" class="filter-select">
+                        <option value="">Todos os Status</option>
+                        <option value="Pago">✅ Pago</option>
+                        <option value="Pendente">⏳ Pendente</option>
+                        <option value="Cancelado">❌ Cancelado</option>
+                    </select>
+                    <input 
+                        type="month" 
+                        id="filterMes" 
+                        onchange="filtrarTabela()" 
+                        class="filter-select"
+                        title="Filtrar por mês"
+                    >
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="table-wrapper">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th>👤 Cliente</th>
+                                <th>💇 Serviço</th>
+                                <th>💰 Valor</th>
+                                <th>💳 Pagamento</th>
+                                <th>📋 Status</th>
+                                <th>📅 Data</th>
+                                <th>⚙️ Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr class="empty-row">
+                                <td colspan="7">Nenhuma transação registrada</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Adicionar/Editar -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Adicionar Transação</h2>
+                <button class="btn-close" onclick="fecharModal()">✕</button>
+            </div>
+
+            <form id="formTransacao" onsubmit="salvarTransacao(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>👤 Cliente *</label>
+                        <input 
+                            type="text" 
+                            id="cliente" 
+                            required 
+                            placeholder="Nome do cliente"
+                            class="form-input"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>💇 Serviço *</label>
+                        <input 
+                            type="text" 
+                            id="servico" 
+                            required 
+                            placeholder="Ex: Manicure, Corte, etc"
+                            class="form-input"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>💰 Valor *</label>
+                        <input 
+                            type="number" 
+                            id="valor" 
+                            required 
+                            step="0.01" 
+                            min="0"
+                            placeholder="0.00"
+                            class="form-input"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label>💳 Forma de Pagamento *</label>
+                        <select id="pagamento" required class="form-input">
+                            <option value="">Selecione...</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Débito">Débito</option>
+                            <option value="Crédito">Crédito</option>
+                            <option value="PIX">PIX</option>
+                            <option value="Boleto">Boleto</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📋 Status *</label>
+                        <select id="status" required class="form-input">
+                            <option value="Pendente">Pendente</option>
+                            <option value="Pago">Pago</option>
+                            <option value="Cancelado">Cancelado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📅 Data *</label>
+                        <input 
+                            type="date" 
+                            id="data" 
+                            required 
+                            class="form-input"
+                        >
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label>📝 Observação</label>
+                        <textarea 
+                            id="observacao" 
+                            placeholder="Adicione notas ou observações..."
+                            class="form-input"
+                            rows="3"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="fecharModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar Transação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Relatório Modal -->
+    <div id="relatorioModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>Relatório Mensal</h2>
+                <button class="btn-close" onclick="fecharRelatorio()">✕</button>
+            </div>
+            <div id="relatorioConteudo" class="relatorio-conteudo"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="fecharRelatorio()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
